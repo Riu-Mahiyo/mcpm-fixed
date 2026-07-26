@@ -1,0 +1,33 @@
+name: MCPM
+version: "0.3.0"
+main: dev.mcpm.McpmPlugin
+api-version: "1.19"
+description: "Minecraft Plugin Package Manager – apt/dnf for your server"
+authors: [mcpm-dev]
+website: https://github.com/mcpm-dev/mcpm
+folia-supported: true
+
+commands:
+  mcpm:
+    description: "MCPM package manager"
+    usage: "/mcpm <subcommand> [args]  — type /mcpm help"
+    aliases: [pm]
+    permission: mcpm.use
+
+permissions:
+  mcpm.use:
+    description: "Use MCPM commands"
+    default: op
+  mcpm.admin:
+    description: "Administrative MCPM operations (core update, repo add/remove, upgrade, demote)"
+    default: op
+    children:
+      mcpm.use: true
+  mcpm.core:
+    description: Modify the server core (downgrade/upgrade/replace)
+    default: op
+    children:
+      mcpm.use: true
+  mcpm.sudo:
+    description: "Manage the sudo password (set / reset / clear)"
+    default: op

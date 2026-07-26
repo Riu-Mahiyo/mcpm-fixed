@@ -1,0 +1,142 @@
+# ─────────────────────────────────────────────
+#  MCPM Configuration
+# ─────────────────────────────────────────────
+
+# Language for in-game messages.
+# Bundled: en (English), zh (简体中文), ja (日本語), de (Deutsch)
+# Any other code falls back to English. Per-player client locale takes
+# precedence when the player is online (Paper 1.12+ / Spigot 1.16+).
+# Supported: en, zh, ja, ko, de, fr, es, pt, ru
+language: "en"
+
+# ── Repositories (software sources) ──────────
+repositories:
+  # Built-in sources are always loaded.
+  # Optional API keys:
+  curseforge-api-key: ""     # https://console.curseforge.com/
+  github-token: ""           # Raises rate limit from 60 → 5000 req/hr
+
+  # User-defined custom repos (self-hosted, MCPM repo protocol).
+  # Format:
+  #   custom:
+  #     mynetwork:
+  #       url: "https://plugins.mynetwork.com"
+  #       name: "MyNetwork Plugins"
+  #       auth-header: ""        # Optional: "Bearer <token>"
+  #       trusted: true
+  custom: {}
+
+# ── Security ─────────────────────────────────
+security:
+  # Verify SHA-256 checksums after every download.
+  verify-checksums: true
+
+  # Only allow installs from repos listed as trusted.
+  # If false, all loaded repos are implicitly trusted.
+  require-trusted-repos: false
+
+  # Repos explicitly trusted (in addition to built-ins when above is true).
+  trusted-repos:
+    - spigotmc
+    - modrinth
+    - github
+    - curseforge
+
+  # Maximum allowed plugin download size in bytes.
+  # Prevents malicious or broken repos from sending huge files that stall the server.
+  # Default: 200 MB. Set to 0 to disable the check.
+  max-download-bytes: 209715200
+
+# ── Compatibility ─────────────────────────────
+compatibility:
+  # Auto-detect the running server implementation.
+  auto-detect: true
+
+  # If true, refuse to install plugins incompatible with this server.
+  # e.g., Folia-only plugins cannot be installed on Paper.
+  enforce-platform: true
+
+# ── Install behaviour ─────────────────────────
+install:
+  plugins-dir: "plugins"
+  backup-before-update: true
+  backup-dir: "mcpm-backups"
+  # Hint to reload after install (requires external plugin manager)
+  reload-hint: true
+  # Directory where MCPM caches downloaded plugin jars for rollback.
+  # Relative to the MCPM data folder. Set to "" to disable jar caching.
+  jar-cache-dir: "jar-cache"
+
+# ── Auto-update ───────────────────────────────
+auto-update:
+  enabled: false
+  # Run every N minutes after server start
+  interval-minutes: 1440   # 24 h
+
+# ── Network ───────────────────────────────────
+network:
+  timeout-ms: 8000
+  user-agent: "MCPM/rolling (https://github.com/mcpm-dev/mcpm)"
+  max-results-per-source: 5
+
+  # Minimum delay (ms) between consecutive requests to each API host.
+  # Prevents Cloudflare blocks (Spiget) and API rate-limit bans (GitHub, Modrinth).
+  # Set to 0 to disable throttling for a specific host.
+  rate-limit-ms:
+    spiget:    1500   # SpigotMC via Spiget — Cloudflare blocks rapid bursts
+    github:     500   # GitHub Search API — 60 req/hr unauthenticated; token raises to 5000
+    modrinth:   300   # Modrinth — generous limits, but still polite to throttle
+
+# ── Cache ─────────────────────────────────────
+cache:
+  enabled: true
+  dir: "mcpm-cache"
+  ttl-seconds: 600
+  download-ttl-seconds: 86400
+
+# ── Logging ───────────────────────────────────
+logging:
+  verbose: false
+
+# ── Plugin name aliases ───────────────────────────────────────────────────────
+# Custom abbreviation → full plugin name mappings.
+# Used when MCPM tries to identify plugins from their jar filenames.
+# Built-in aliases: v→vault, we→worldedit, ess→essentialsx, lp→luckperms, etc.
+# Add your own here:
+#
+# plugin-aliases:
+#   myv: vault
+#   myplugin: actualPluginName
+plugin-aliases: {}
+
+# ── Global Plugin ID Mappings ─────────────────────────────────────────────────
+# Maps known plugin name variants to a single canonical ID.
+# This is the solution for plugins distributed under multiple names:
+#   "Essentials" (legacy) and "EssentialsX" (modern fork) → canonical: essentialsx
+#   "worldedit" and "fastasyncworldedit" → canonical: worldedit
+#
+# Built-in mappings cover ~30 major Minecraft plugin families.
+# Add your own overrides here:
+#
+# global-id-mappings:
+#   my-fork:                          # canonical ID (lowercase)
+#     aliases: [myfork-legacy, mf]    # all known alternate names
+#
+# To extend a built-in mapping (e.g. add a new EssentialsX alias):
+#   global-id-mappings:
+#     essentialsx:
+#       aliases: [myessentials, ess-custom]
+global-id-mappings: {}
+
+# ── Sudo (password-protected admin elevation) ──────────────
+# Lets non-OP admins run /mcpm commands after authenticating with a
+# shared password. Set the password with:
+#   /mcpm sudo --set <newpw> confirm <newpw>     (requires mcpm.sudo)
+# The hash below is updated automatically; you can also paste a hash here
+# directly if you have one from another installation.
+sudo:
+  # PBKDF2-with-SHA-256 hash in the form pbkdf2$<iters>$<saltB64>$<keyB64>.
+  # Empty = sudo disabled. Generate via /mcpm sudo --set or paste manually.
+  password-hash: ""
+  # Session length after a successful login, in minutes.
+  session-minutes: 5

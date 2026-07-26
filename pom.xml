@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>dev.mcpm</groupId>
+    <artifactId>mcpm</artifactId>
+    <version>0.3.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <name>MCPM</name>
+    <description>Minecraft Plugin Package Manager</description>
+
+    <properties>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Pin to 1.20.4 because the project was developed against
+             PaperMC 1.20.x API.  We could move to 1.21.x but that requires
+             JDK 21 to compile (PaperMC publishes 1.21+ paper-api as Java 21
+             bytecode).  1.20.4-R0.1-SNAPSHOT is Java 17 bytecode. -->
+        <paper.api.version>1.20.4-R0.1-SNAPSHOT</paper.api.version>
+    </properties>
+
+    <repositories>
+        <repository>
+            <id>papermc</id>
+            <url>https://repo.papermc.io/repository/maven-public/</url>
+        </repository>
+    </repositories>
+
+    <dependencies>
+        <!-- Paper API covers Bukkit/Spigot/Folia/Leaf/Leaves -->
+        <dependency>
+            <groupId>io.papermc.paper</groupId>
+            <artifactId>paper-api</artifactId>
+            <version>${paper.api.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Gson – bundled with Paper at runtime; explicit for compile-time.
+             shaded into the mcpm jar so that the plugin does NOT depend on
+             Paper's runtime Gson being available (e.g. when running on a
+             non-Paper Bukkit server that does not bundle Gson). -->
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.10.1</version>
+        </dependency>
+        <!-- Jsoup for HTML/API scraping; shaded to avoid conflicts -->
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>1.17.2</version>
+            <scope>compile</scope>
+        </dependency>
+
+        <!-- ── Test dependencies ──────────────────────────────────────────── -->
+        <!-- JUnit Jupiter (JUnit 5) — modern test framework. We use this
+             version (rather than JUnit 4) for the new test suite covering
+             Solvers, Repository parsing, and core utilities. -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.10.2</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Mockito for RepositoryManager mocking in solver tests.
+             From Mockito 5.0 onwards, the inline mock-maker is bundled
+             into mockito-core, so we no longer need a separate
+             mockito-inline dependency. Inline mocking is required because
+             some types we mock (McpmPlugin extends JavaPlugin, both
+             final) can't be subclassed. Pinned ≥ 5.20 because earlier
+             versions ship byte-buddy 1.14.x which throws
+             "Java 25 (69) is not supported" on newer JDKs. -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>5.20.0</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Explicit byte-buddy override: mockito's transitive version
+             can lag behind the JDK. Pinning 1.17.4 here keeps Java 17 /
+             21 / 25 builds on the same byte-buddy baseline. -->
+        <dependency>
+            <groupId>net.bytebuddy</groupId>
+            <artifactId>byte-buddy</artifactId>
+            <version>1.17.4</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>net.bytebuddy</groupId>
+            <artifactId>byte-buddy-agent</artifactId>
+            <version>1.17.4</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>mcpm-0.3.0</finalName>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.5.1</version>
+                <configuration>
+                    <createDependencyReducedPom>false</createDependencyReducedPom>
+                    <relocations>
+                        <relocation>
+                            <pattern>org.jsoup</pattern>
+                            <shadedPattern>dev.mcpm.libs.jsoup</shadedPattern>
+                        </relocation>
+                        <relocation>
+                            <pattern>com.google.gson</pattern>
+                            <shadedPattern>dev.mcpm.libs.gson</shadedPattern>
+                        </relocation>
+                    </relocations>
+                    <filters>
+                        <filter>
+                            <artifact>*:*</artifact>
+                            <excludes>
+                                <exclude>META-INF/LICENSE*</exclude>
+                                <exclude>META-INF/NOTICE*</exclude>
+                                <exclude>META-INF/*.SF</exclude>
+                                <exclude>META-INF/*.DSA</exclude>
+                                <exclude>META-INF/*.RSA</exclude>
+                            </excludes>
+                        </filter>
+                    </filters>
+                </configuration>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals><goal>shade</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.12.1</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+                <configuration>
+                    <!-- Allow byte-buddy to operate on newer class file
+                         versions than its officially-tested max. The
+                         proper fix is the dependency pin above; this is
+                         the belt-and-suspenders fallback for someone
+                         running on Java 25 with a stale byte-buddy. -->
+                    <argLine>-Dnet.bytebuddy.experimental=true</argLine>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
