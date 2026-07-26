@@ -289,4 +289,4 @@ The `rolling` GitHub Release tag always points to the latest build from `main`.
 
 ## License
 
-MIT
+GPLv3
